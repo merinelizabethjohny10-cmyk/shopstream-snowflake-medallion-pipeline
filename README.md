@@ -196,3 +196,11 @@ https://github.com/merinelizabethjohny10-cmyk/shopstream-snowflake-medallion-pip
 The lineage graph below illustrates the data flow from Snowflake Silver sources through staging and intermediate models to the final analytics marts.
 
 ![ShopStream dbt Lineage](images/dbt-lineage.png)
+
+## dbt Test Results
+
+The dbt data quality tests validate the transformed data models.
+
+![ShopStream dbt Test Results](images/dbt-test-results.png)
+
+**Execution summary:** 14 tests passed, 0 warnings and 0 errors. Example models and relationship tests were excluded from this run.
