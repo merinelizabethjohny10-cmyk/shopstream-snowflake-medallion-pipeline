@@ -15,6 +15,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from airflow.sdk import dag, task
+from airflow.providers.standard.operators.bash import BashOperator
 from airflow.providers.amazon.aws.hooks.s3 import S3Hook
 from airflow.providers.common.sql.operators.sql import (
     SQLCheckOperator,
@@ -240,18 +241,45 @@ def shopstream_medallion():
         conn_id=SNOWFLAKE_CONN,
         sql="""
 
-            SELECT COUNT(*) > 0
-FROM TABLE(
-    SHOPSTREAM_DB.INFORMATION_SCHEMA.TASK_HISTORY(
-        SCHEDULED_TIME_RANGE_START => DATEADD('hour', -24, CURRENT_TIMESTAMP()),
-        RESULT_LIMIT => 1000
+       SELECT COUNT(*) > 0
+       FROM TABLE(
+       SHOPSTREAM_DB.INFORMATION_SCHEMA.TASK_HISTORY(
+       SCHEDULED_TIME_RANGE_START => DATEADD('hour', -24, CURRENT_TIMESTAMP()),
+       RESULT_LIMIT => 1000
+      )
     )
-)
-WHERE NAME = 'T00_ROOT'
-  AND STATE = 'SUCCEEDED' 
+    WHERE NAME = 'T00_ROOT'
+    AND STATE = 'SUCCEEDED' 
        """,
     )
 
+    # dbt execution tasks
+    dbt_seed = BashOperator(
+        task_id="dbt_seed",
+        bash_command="dbt seed --project-dir /opt/airflow/shopstream_dbt",
+    )
+
+    dbt_run = BashOperator(
+        task_id="dbt_run",
+        bash_command=(
+            "dbt run --project-dir /opt/airflow/shopstream_dbt "
+            "--exclude path:models/example"
+        ),
+    )
+
+    dbt_snapshot = BashOperator(
+        task_id="dbt_snapshot",
+        bash_command="dbt snapshot --project-dir /opt/airflow/shopstream_dbt",
+    )
+
+    dbt_test = BashOperator(
+        task_id="dbt_test",
+        bash_command=(
+            "dbt test --project-dir /opt/airflow/shopstream_dbt "
+            "--exclude path:models/example "
+            "--exclude test_name:relationships"
+        ),
+    )
     # Gold quality checks
     check_gold_quality = SQLCheckOperator(
         task_id="check_gold_quality",
@@ -332,6 +360,10 @@ WHERE NAME = 'T00_ROOT'
         >> wait_for_bronze
         >> run_task_graph
         >> check_graph_succeeded
+        >> dbt_seed
+        >> dbt_run
+        >> dbt_snapshot
+        >> dbt_test
         >> check_gold_quality
         >> report_counts()
     )
