@@ -190,3 +190,9 @@ The project demonstrates:
 
 **GitHub Repository:**  
 https://github.com/merinelizabethjohny10-cmyk/shopstream-snowflake-medallion-pipeline
+
+## dbt Lineage Graph
+
+The lineage graph below illustrates the data flow from Snowflake Silver sources through staging and intermediate models to the final analytics marts.
+
+![ShopStream dbt Lineage](images/dbt-lineage.png)
