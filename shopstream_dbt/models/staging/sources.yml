@@ -1,0 +1,92 @@
+version: 2
+
+sources:
+  - name: silver
+    description: Cleaned data from the existing ShopStream pipeline.
+    database: SHOPSTREAM_DB
+    schema: SILVER
+    config:
+      loaded_at_field: _SILVER_LOADED_AT
+      freshness:
+        warn_after:
+          count: 7
+          period: day
+        error_after:
+          count: 14
+          period: day
+
+    tables:
+      - name: customers
+        description: Clean customer records.
+
+      - name: orders
+        description: Clean order records.
+
+      - name: order_items
+        description: Individual order line items.
+
+models:
+  - name: stg_customers
+    description: >
+      Cleans customer data from the Silver layer.
+      Standardizes names, email addresses, cities and states.
+    columns:
+      - name: CUSTOMER_ID
+        description: Unique identifier assigned to each customer.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: EMAIL
+        description: Customer email address, trimmed and converted to lowercase.
+        data_tests:
+          - not_null
+
+  - name: stg_orders
+    description: Cleaned order records.
+    columns:
+      - name: ORDER_ID
+        data_tests:
+          - unique
+          - not_null
+
+      - name: CUSTOMER_ID
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: CUSTOMER_ID
+
+  - name: stg_order_items
+    description: Cleaned order line items.
+    columns:
+      - name: ORDER_ID
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: ORDER_ID
+
+      - name: LINE_NO
+        data_tests:
+          - not_null
+
+  - name: int_valid_orders
+    description: Orders with valid customer references.
+    columns:
+      - name: CUSTOMER_ID
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: CUSTOMER_ID
+
+  - name: int_orphan_orders
+    description: Orders with missing customer references.
+    columns:
+      - name: CUSTOMER_ID
+        data_tests:
+          - not_null

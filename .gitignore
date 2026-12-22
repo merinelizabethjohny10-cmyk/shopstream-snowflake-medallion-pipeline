@@ -7,3 +7,11 @@ __pycache__/
 .DS_Store
 *.p8
 *.pem
+.venv/
+
+# dbt generated files
+target/
+dbt_packages/
+
+# Log files
+*.log

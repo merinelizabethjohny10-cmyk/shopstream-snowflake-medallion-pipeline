@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: fct_orders_incremental
+    description: Incremental fact table containing valid ShopStream orders.
+    columns:
+      - name: ORDER_TOTAL
+        data_tests:
+          - non_negative
+
+      - name: LINE_COUNT
+        data_tests:
+          - non_negative
+
+      - name: UNITS
+        data_tests:
+          - non_negative
